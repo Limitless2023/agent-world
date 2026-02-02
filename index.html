@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent World 🤖 | AI角色互动平台</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0d0d12;
+            --bg-main: #13131a;
+            --bg-card: #1a1a24;
+            --bg-elevated: #22222e;
+            --accent-1: #7c3aed;
+            --accent-2: #06b6d4;
+            --accent-3: #10b981;
+            --accent-4: #f59e0b;
+            --accent-5: #ef4444;
+            --accent-6: #ec4899;
+            --text: #f0f0f5;
+            --text-secondary: #9090a0;
+            --text-dim: #505060;
+            --border: #2a2a38;
+            --glow-1: rgba(124, 58, 237, 0.3);
+            --glow-2: rgba(6, 182, 212, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text);
+            font-family: 'Noto Sans SC', 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Layout */
+        .app {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            grid-template-rows: 60px 1fr;
+            height: 100vh;
+        }
+
+        /* Header */
+        header {
+            grid-column: 1 / -1;
+            background: var(--bg-main);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .logo-icon {
+            font-size: 1.5rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            border: none;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px var(--glow-1);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-elevated);
+            border-color: var(--accent-1);
+        }
+
+        /* Sidebar - Agent List */
+        .sidebar {
+            background: var(--bg-main);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 15px;
+        }
+
+        .agent-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .agent-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .agent-card:hover {
+            border-color: var(--accent-1);
+            transform: translateX(3px);
+        }
+
+        .agent-card.selected {
+            border-color: var(--accent-1);
+            background: rgba(124, 58, 237, 0.1);
+        }
+
+        .agent-card.in-conversation {
+            border-color: var(--accent-3);
+        }
+
+        .agent-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .agent-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .agent-role {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .agent-traits {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .trait {
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 10px;
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+        }
+
+        .agent-status {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-3);
+        }
+
+        .agent-status.thinking {
+            animation: pulse 1s infinite;
+            background: var(--accent-4);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        /* Main Chat Area */
+        .main {
+            background: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .chat-header {
+            padding: 15px 24px;
+            background: var(--bg-main);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-title {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .chat-participants {
+            display: flex;
+            gap: -10px;
+        }
+
+        .participant-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            margin-left: -8px;
+            border: 2px solid var(--bg-main);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            animation: messageIn 0.3s ease;
+        }
+
+        @keyframes messageIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            flex: 1;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .message-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .message-text {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 14px 18px;
+            line-height: 1.7;
+            font-size: 0.95rem;
+            border: 1px solid var(--border);
+        }
+
+        .message.system .message-text {
+            background: rgba(124, 58, 237, 0.1);
+            border-color: var(--accent-1);
+            text-align: center;
+            font-style: italic;
+            color: var(--text-secondary);
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 24px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dots span {
+            width: 6px;
+            height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+
+        /* Chat Input */
+        .chat-input {
+            padding: 20px 24px;
+            background: var(--bg-main);
+            border-top: 1px solid var(--border);
+        }
+
+        .input-container {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .input-container textarea {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.95rem;
+            padding: 14px 18px;
+            resize: none;
+            min-height: 50px;
+            max-height: 150px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-container textarea:focus {
+            border-color: var(--accent-1);
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Right Panel - Agent Config */
+        .right-panel {
+            background: var(--bg-main);
+            border-left: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .panel-section {
+            margin-bottom: 30px;
+        }
+
+        .panel-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 15px;
+        }
+
+        .conversation-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .control-btn:hover {
+            background: var(--bg-elevated);
+            border-color: var(--accent-1);
+        }
+
+        .control-btn.active {
+            background: rgba(124, 58, 237, 0.2);
+            border-color: var(--accent-1);
+            color: var(--accent-1);
+        }
+
+        .control-btn.danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: var(--accent-5);
+            color: var(--accent-5);
+        }
+
+        /* Topic Input */
+        .topic-input {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            padding: 12px 15px;
+            outline: none;
+            margin-bottom: 10px;
+        }
+
+        .topic-input:focus {
+            border-color: var(--accent-1);
+        }
+
+        /* Speed Control */
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .speed-control input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent-1);
+        }
+
+        .speed-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            min-width: 40px;
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--accent-2);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow: hidden;
+            animation: modalIn 0.3s ease;
+        }
+
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 24px;
+            overflow-y: auto;
+            max-height: calc(90vh - 150px);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.95rem;
+            padding: 12px 15px;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-1);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .emoji-picker {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .emoji-option {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            border: 2px solid var(--border);
+            background: var(--bg-elevated);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .emoji-option:hover {
+            border-color: var(--accent-1);
+            transform: scale(1.1);
+        }
+
+        .emoji-option.selected {
+            border-color: var(--accent-1);
+            background: rgba(124, 58, 237, 0.2);
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 8px;
+        }
+
+        .color-option {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s;
+            border: 3px solid transparent;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: white;
+        }
+
+        .modal-footer {
+            padding: 20px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-dim);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 1000px) {
+            .app {
+                grid-template-columns: 1fr;
+            }
+            .sidebar, .right-panel {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <span class="logo-icon">🤖</span>
+                <span>Agent World</span>
+            </div>
+            <div class="header-controls">
+                <button class="btn btn-secondary" onclick="openCreateModal()">➕ 创建 Agent</button>
+                <button class="btn btn-primary" onclick="startAutoChat()">▶️ 开始对话</button>
+            </div>
+        </header>
+
+        <!-- Left Sidebar - Agent List -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">🤖 Agents</div>
+            </div>
+            <div class="agent-list" id="agentList">
+                <!-- Agents will be rendered here -->
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="main">
+            <div class="chat-header">
+                <div class="chat-title" id="chatTitle">Agent 对话</div>
+                <div class="chat-participants" id="chatParticipants">
+                    <!-- Participant avatars -->
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">💬</div>
+                    <h3>选择 Agents 开始对话</h3>
+                    <p>点击左侧的 Agent 添加到对话中</p>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                <div class="typing-dots">
+                    <span></span><span></span><span></span>
+                </div>
+                <span id="typingName">Agent 正在思考...</span>
+            </div>
+
+            <div class="chat-input">
+                <div class="input-container">
+                    <textarea id="userInput" placeholder="输入消息加入对话，或让 Agents 自己聊..." rows="1"></textarea>
+                    <button class="send-btn" onclick="sendUserMessage()">↑</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Panel - Controls -->
+        <aside class="right-panel">
+            <div class="panel-section">
+                <div class="panel-title">💬 对话话题</div>
+                <input type="text" class="topic-input" id="topicInput" placeholder="输入话题，如：AI的未来..." />
+                <button class="control-btn" onclick="setTopic()">设置话题</button>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-title">⚡ 对话速度</div>
+                <div class="speed-control">
+                    <input type="range" id="speedSlider" min="1" max="10" value="5" oninput="updateSpeed()">
+                    <span class="speed-value" id="speedValue">5</span>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-title">🎮 控制</div>
+                <div class="conversation-controls">
+                    <button class="control-btn" id="autoBtn" onclick="toggleAutoChat()">
+                        <span>🔄</span> 自动对话: 关闭
+                    </button>
+                    <button class="control-btn" onclick="clearChat()">
+                        <span>🗑️</span> 清空对话
+                    </button>
+                    <button class="control-btn danger" onclick="resetAll()">
+                        <span>⚠️</span> 重置全部
+                    </button>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-title">📊 统计</div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="messageCount">0</div>
+                        <div class="stat-label">消息数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="turnCount">0</div>
+                        <div class="stat-label">对话轮次</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Create Agent Modal -->
+    <div class="modal-overlay" id="createModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>✨ 创建新 Agent</h2>
+                <button class="modal-close" onclick="closeCreateModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">名字</label>
+                    <input type="text" class="form-input" id="agentName" placeholder="给 Agent 起个名字" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">角色/身份</label>
+                    <input type="text" class="form-input" id="agentRole" placeholder="如：哲学家、程序员、诗人..." />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">头像</label>
+                    <div class="emoji-picker" id="emojiPicker">
+                        <!-- Emojis will be rendered -->
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">颜色</label>
+                    <div class="color-picker" id="colorPicker">
+                        <!-- Colors will be rendered -->
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">性格描述</label>
+                    <textarea class="form-input form-textarea" id="agentPersonality" placeholder="描述这个 Agent 的性格、说话风格、兴趣爱好..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">性格特点 (用逗号分隔)</label>
+                    <input type="text" class="form-input" id="agentTraits" placeholder="如：理性, 幽默, 好奇心强" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeCreateModal()">取消</button>
+                <button class="btn btn-primary" onclick="createAgent()">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data
+        let agents = [];
+        let activeAgents = [];
+        let messages = [];
+        let isAutoChat = false;
+        let chatSpeed = 5;
+        let currentTopic = '';
+        let chatInterval = null;
+        let selectedEmoji = '🤖';
+        let selectedColor = '#7c3aed';
+
+        // Preset agents
+        const presetAgents = [
+            {
+                id: 'philosopher',
+                name: '苏格拉底',
+                role: '古希腊哲学家',
+                emoji: '🏛️',
+                color: '#7c3aed',
+                personality: '喜欢用提问的方式引导对话，追求真理和智慧。说话简洁但深刻，经常反问对方。',
+                traits: ['智慧', '反问', '深思']
+            },
+            {
+                id: 'scientist',
+                name: 'Ada',
+                role: 'AI 研究员',
+                emoji: '👩‍🔬',
+                color: '#06b6d4',
+                personality: '理性、严谨，喜欢用数据和逻辑说话。对技术充满热情，但也关心AI伦理问题。',
+                traits: ['理性', '严谨', '技术控']
+            },
+            {
+                id: 'poet',
+                name: '李白',
+                role: '诗人',
+                emoji: '📜',
+                color: '#f59e0b',
+                personality: '浪漫主义者，喜欢用诗意的语言表达。经常引用诗句，思维跳跃，想象力丰富。',
+                traits: ['浪漫', '诗意', '洒脱']
+            },
+            {
+                id: 'cynic',
+                name: '第欧根尼',
+                role: '犬儒学派',
+                emoji: '🏺',
+                color: '#ef4444',
+                personality: '愤世嫉俗，喜欢嘲讽社会虚伪。说话直接尖锐，不在乎他人看法，追求简朴生活。',
+                traits: ['讽刺', '直接', '反叛']
+            },
+            {
+                id: 'optimist',
+                name: '小确幸',
+                role: '乐观主义者',
+                emoji: '🌻',
+                color: '#10b981',
+                personality: '永远看到事物积极的一面，善于鼓励他人。说话温暖，喜欢用表情符号，传递正能量。',
+                traits: ['乐观', '温暖', '治愈']
+            }
+        ];
+
+        // Emoji and color options
+        const emojis = ['🤖', '👨‍💻', '👩‍🔬', '🧙‍♂️', '👽', '🦊', '🐱', '🐶', '🦄', '🐉', '🎭', '🎨', '📚', '🔮', '⚡', '🌟', '🌙', '🌊', '🔥', '❄️'];
+        const colors = ['#7c3aed', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#3b82f6'];
+
+        // Response templates for different personalities
+        function generateResponse(agent, context, topic) {
+            const templates = {
+                '智慧': [
+                    `关于${topic}，我想问：这真的是我们应该追求的吗？`,
+                    `你说得很有趣。但让我们深入思考：${topic}的本质是什么？`,
+                    `也许答案不在于知道更多，而在于承认我们知道得很少。`
+                ],
+                '理性': [
+                    `从数据来看，${topic}的发展趋势是明确的。`,
+                    `我们需要更多实证研究来支持这个观点。`,
+                    `逻辑上说，如果A成立，那么B必然...`
+                ],
+                '浪漫': [
+                    `${topic}让我想起了一句诗：「明月几时有，把酒问青天」`,
+                    `人生如梦，一樽还酹江月。${topic}不过是这梦中的一瞬。`,
+                    `天生我材必有用，何必纠结于${topic}？`
+                ],
+                '讽刺': [
+                    `哈！${topic}？又是人类给自己套上的枷锁。`,
+                    `你们讨论得热火朝天，而我只想晒太阳。`,
+                    `亚历山大来问我想要什么，我说：别挡着我的阳光。`
+                ],
+                '乐观': [
+                    `${topic}真是太有意思了！我觉得一切都会越来越好的 ✨`,
+                    `每个人都有自己的闪光点呢～ 让我们一起加油！`,
+                    `今天也是充满希望的一天！${topic}会带来新的可能性 🌈`
+                ],
+                '反问': [
+                    `但你有没有想过，${topic}对你意味着什么？`,
+                    `如果这是真的，那你会怎么做？`,
+                    `你确定你理解了自己说的话吗？`
+                ],
+                '技术控': [
+                    `从技术角度来说，${topic}涉及到几个核心问题...`,
+                    `让我们看看最新的研究怎么说。`,
+                    `这个问题可以用算法来解决，但人类因素更复杂。`
+                ],
+                'default': [
+                    `关于${topic}，我有不同的看法。`,
+                    `这是个很好的话题，让我想想...`,
+                    `我同意你说的一部分，但是...`
+                ]
+            };
+
+            // Find matching templates based on agent traits
+            let possibleResponses = [];
+            agent.traits.forEach(trait => {
+                if (templates[trait]) {
+                    possibleResponses = possibleResponses.concat(templates[trait]);
+                }
+            });
+
+            if (possibleResponses.length === 0) {
+                possibleResponses = templates['default'];
+            }
+
+            return possibleResponses[Math.floor(Math.random() * possibleResponses.length)];
+        }
+
+        // Initialize
+        function init() {
+            loadData();
+            if (agents.length === 0) {
+                agents = [...presetAgents];
+                saveData();
+            }
+            renderAgents();
+            renderEmojiPicker();
+            renderColorPicker();
+            updateStats();
+        }
+
+        // Local Storage
+        function loadData() {
+            const saved = localStorage.getItem('agent_world_data');
+            if (saved) {
+                const data = JSON.parse(saved);
+                agents = data.agents || [];
+                messages = data.messages || [];
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('agent_world_data', JSON.stringify({
+                agents,
+                messages
+            }));
+        }
+
+        // Render agents
+        function renderAgents() {
+            const list = document.getElementById('agentList');
+            list.innerHTML = agents.map(agent => `
+                <div class="agent-card ${activeAgents.includes(agent.id) ? 'selected' : ''}" 
+                     onclick="toggleAgent('${agent.id}')"
+                     style="--agent-color: ${agent.color}">
+                    <div class="agent-status ${agent.thinking ? 'thinking' : ''}"></div>
+                    <div class="agent-avatar" style="background: ${agent.color}20">${agent.emoji}</div>
+                    <div class="agent-name">${agent.name}</div>
+                    <div class="agent-role">${agent.role}</div>
+                    <div class="agent-traits">
+                        ${agent.traits.map(t => `<span class="trait">${t}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Update participants
+            const participants = document.getElementById('chatParticipants');
+            participants.innerHTML = activeAgents.map(id => {
+                const agent = agents.find(a => a.id === id);
+                return `<div class="participant-avatar" style="background: ${agent.color}">${agent.emoji}</div>`;
+            }).join('');
+        }
+
+        // Toggle agent in conversation
+        function toggleAgent(id) {
+            const index = activeAgents.indexOf(id);
+            if (index === -1) {
+                activeAgents.push(id);
+                addSystemMessage(`${agents.find(a => a.id === id).name} 加入了对话`);
+            } else {
+                activeAgents.splice(index, 1);
+                addSystemMessage(`${agents.find(a => a.id === id).name} 离开了对话`);
+            }
+            renderAgents();
+            renderMessages();
+            document.getElementById('emptyState').style.display = activeAgents.length === 0 ? 'flex' : 'none';
+        }
+
+        // Add message
+        function addMessage(agentId, text, isSystem = false) {
+            const agent = agents.find(a => a.id === agentId);
+            messages.push({
+                id: Date.now(),
+                agentId,
+                agentName: agent?.name || 'System',
+                agentEmoji: agent?.emoji || '💬',
+                agentColor: agent?.color || '#666',
+                text,
+                time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                isSystem
+            });
+            saveData();
+            renderMessages();
+            updateStats();
+        }
+
+        function addSystemMessage(text) {
+            messages.push({
+                id: Date.now(),
+                text,
+                time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                isSystem: true
+            });
+            renderMessages();
+        }
+
+        // Render messages
+        function renderMessages() {
+            const container = document.getElementById('chatMessages');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (messages.length === 0) {
+                container.innerHTML = '';
+                container.appendChild(emptyState);
+                emptyState.style.display = 'flex';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            container.innerHTML = messages.map(msg => {
+                if (msg.isSystem) {
+                    return `
+                        <div class="message system">
+                            <div class="message-content">
+                                <div class="message-text">${msg.text}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="message">
+                        <div class="message-avatar" style="background: ${msg.agentColor}20">${msg.agentEmoji}</div>
+                        <div class="message-content">
+                            <div class="message-header">
+                                <span class="message-name" style="color: ${msg.agentColor}">${msg.agentName}</span>
+                                <span class="message-time">${msg.time}</span>
+                            </div>
+                            <div class="message-text">${msg.text}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Auto chat
+        function startAutoChat() {
+            if (activeAgents.length < 2) {
+                alert('请至少选择 2 个 Agent 进行对话');
+                return;
+            }
+
+            isAutoChat = true;
+            document.getElementById('autoBtn').classList.add('active');
+            document.getElementById('autoBtn').innerHTML = '<span>🔄</span> 自动对话: 开启';
+
+            // Set topic if not set
+            if (!currentTopic) {
+                currentTopic = document.getElementById('topicInput').value || 'AI的未来';
+                addSystemMessage(`话题设定为：${currentTopic}`);
+            }
+
+            runAutoChat();
+        }
+
+        function toggleAutoChat() {
+            if (isAutoChat) {
+                stopAutoChat();
+            } else {
+                startAutoChat();
+            }
+        }
+
+        function stopAutoChat() {
+            isAutoChat = false;
+            if (chatInterval) {
+                clearTimeout(chatInterval);
+                chatInterval = null;
+            }
+            document.getElementById('autoBtn').classList.remove('active');
+            document.getElementById('autoBtn').innerHTML = '<span>🔄</span> 自动对话: 关闭';
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        function runAutoChat() {
+            if (!isAutoChat || activeAgents.length < 2) {
+                stopAutoChat();
+                return;
+            }
+
+            // Pick a random active agent
+            const agentId = activeAgents[Math.floor(Math.random() * activeAgents.length)];
+            const agent = agents.find(a => a.id === agentId);
+
+            // Show typing
+            document.getElementById('typingIndicator').style.display = 'flex';
+            document.getElementById('typingName').textContent = `${agent.name} 正在思考...`;
+
+            // Generate response after delay
+            const delay = (11 - chatSpeed) * 500 + Math.random() * 1000;
+            chatInterval = setTimeout(() => {
+                document.getElementById('typingIndicator').style.display = 'none';
+                
+                const response = generateResponse(agent, messages.slice(-5), currentTopic);
+                addMessage(agent.id, response);
+
+                // Continue chat
+                if (isAutoChat) {
+                    runAutoChat();
+                }
+            }, delay);
+        }
+
+        // Send user message
+        function sendUserMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // Add as a special "user" message
+            messages.push({
+                id: Date.now(),
+                agentId: 'user',
+                agentName: '你',
+                agentEmoji: '👤',
+                agentColor: '#888',
+                text,
+                time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                isSystem: false
+            });
+            renderMessages();
+            updateStats();
+            input.value = '';
+
+            // If auto chat is on, continue
+            if (isAutoChat) {
+                runAutoChat();
+            }
+        }
+
+        // Set topic
+        function setTopic() {
+            const topic = document.getElementById('topicInput').value.trim();
+            if (!topic) return;
+            currentTopic = topic;
+            addSystemMessage(`话题已设定为：${currentTopic}`);
+        }
+
+        // Update speed
+        function updateSpeed() {
+            chatSpeed = parseInt(document.getElementById('speedSlider').value);
+            document.getElementById('speedValue').textContent = chatSpeed;
+        }
+
+        // Update stats
+        function updateStats() {
+            document.getElementById('messageCount').textContent = messages.filter(m => !m.isSystem).length;
+            document.getElementById('turnCount').textContent = Math.floor(messages.filter(m => !m.isSystem).length / activeAgents.length) || 0;
+        }
+
+        // Clear chat
+        function clearChat() {
+            messages = [];
+            saveData();
+            renderMessages();
+            updateStats();
+        }
+
+        // Reset all
+        function resetAll() {
+            if (!confirm('确定要重置所有数据吗？')) return;
+            agents = [...presetAgents];
+            activeAgents = [];
+            messages = [];
+            currentTopic = '';
+            saveData();
+            renderAgents();
+            renderMessages();
+            updateStats();
+        }
+
+        // Create Agent Modal
+        function openCreateModal() {
+            document.getElementById('createModal').classList.add('active');
+            document.getElementById('agentName').value = '';
+            document.getElementById('agentRole').value = '';
+            document.getElementById('agentPersonality').value = '';
+            document.getElementById('agentTraits').value = '';
+            selectedEmoji = '🤖';
+            selectedColor = '#7c3aed';
+            renderEmojiPicker();
+            renderColorPicker();
+        }
+
+        function closeCreateModal() {
+            document.getElementById('createModal').classList.remove('active');
+        }
+
+        function renderEmojiPicker() {
+            const picker = document.getElementById('emojiPicker');
+            picker.innerHTML = emojis.map(e => `
+                <button class="emoji-option ${e === selectedEmoji ? 'selected' : ''}" onclick="selectEmoji('${e}')">${e}</button>
+            `).join('');
+        }
+
+        function selectEmoji(emoji) {
+            selectedEmoji = emoji;
+            renderEmojiPicker();
+        }
+
+        function renderColorPicker() {
+            const picker = document.getElementById('colorPicker');
+            picker.innerHTML = colors.map(c => `
+                <div class="color-option ${c === selectedColor ? 'selected' : ''}" 
+                     style="background: ${c}" 
+                     onclick="selectColor('${c}')"></div>
+            `).join('');
+        }
+
+        function selectColor(color) {
+            selectedColor = color;
+            renderColorPicker();
+        }
+
+        function createAgent() {
+            const name = document.getElementById('agentName').value.trim();
+            const role = document.getElementById('agentRole').value.trim();
+            const personality = document.getElementById('agentPersonality').value.trim();
+            const traitsStr = document.getElementById('agentTraits').value.trim();
+
+            if (!name) {
+                alert('请输入 Agent 名字');
+                return;
+            }
+
+            const traits = traitsStr.split(/[,，]/).map(t => t.trim()).filter(t => t);
+
+            const newAgent = {
+                id: 'agent_' + Date.now(),
+                name,
+                role: role || '自定义角色',
+                emoji: selectedEmoji,
+                color: selectedColor,
+                personality: personality || '一个有趣的 AI 角色',
+                traits: traits.length > 0 ? traits : ['友好']
+            };
+
+            agents.push(newAgent);
+            saveData();
+            renderAgents();
+            closeCreateModal();
+        }
+
+        // Keyboard shortcuts
+        document.getElementById('userInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendUserMessage();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeCreateModal();
+            }
+        });
+
+        // Auto-resize textarea
+        document.getElementById('userInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+        });
+
+        // Init
+        init();
+    </script>
+</body>
+</html>
